@@ -1,0 +1,84 @@
+---
+title: "Recon runner"
+description: "Run the authorized-scope recon automation script with safe defaults."
+---
+
+## Overview
+
+`recon.py` is a standalone Python 3 recon runner for authorized security assessments.
+It keeps findings in SQLite, writes per-run artifacts, filters results to the approved
+root domain, and can notify a webhook when new findings appear.
+
+## Quick start
+
+1. Copy the sample environment file:
+
+```bash
+cp .env.example .env
+```
+
+2. Edit `.env` and set at least:
+
+```bash
+TARGET_DOMAIN=example.com
+```
+
+3. Run the script:
+
+```bash
+python3 recon.py
+```
+
+You can also pass the target directly:
+
+```bash
+python3 recon.py --target-domain example.com
+```
+
+## What it does
+
+- Enumerates subdomains with `subfinder`
+- Resolves names with `dnsx`
+- Probes live hosts with `httpx`
+- Crawls endpoints with `katana`
+- Discovers content with `ffuf`
+- Scans live hosts with `nuclei`
+- Stores diffs in `recon.db`
+- Writes per-run artifacts under `output/`
+
+Missing tools are handled gracefully and the pipeline continues when a safe fallback exists.
+
+## Output layout
+
+Each run gets its own directory:
+
+```text
+output/
+  run_<id>_<timestamp>/
+    report.json
+    run_metadata.json
+    subdomains.txt
+    resolved_hosts.txt
+    live_hosts.txt
+    katana_endpoints.txt
+    ffuf_*.json
+    nuclei.jsonl
+```
+
+## Important environment variables
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `TARGET_DOMAIN` | Authorized root domain | required |
+| `FFUF_WORDLIST` | Path to ffuf wordlist | `wordlists/common.txt` |
+| `FFUF_EXTENSIONS` | Extra ffuf extensions | `php,txt,bak,zip,env,conf,yaml,yml` |
+| `COMMAND_TIMEOUT` | Timeout per external command in seconds | `600` |
+| `FFUF_TARGETS_LIMIT` | Max live hosts to fuzz | `25` |
+| `NUCLEI_SEVERITY` | Nuclei severities to run | `high,critical` |
+| `WEBHOOK_URL` | Optional Slack/Discord-compatible webhook | unset |
+
+## Notes
+
+- Results are filtered to the configured root domain to reduce out-of-scope drift.
+- The script is intended only for assets you are explicitly authorized to assess.
+- Python dependencies are not required beyond the standard library.
